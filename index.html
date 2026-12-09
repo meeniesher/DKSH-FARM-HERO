@@ -71,10 +71,31 @@ const decoys=[
 ];
 let score=0,miss=0,correctCount=0,time=30,timer=null,spawnTimer=null,active=true,remaining=0,player={};
 function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
-function startGame(){
+async function startGame(){
  player={nickname:$('nickname').value.trim(),phone:$('phone').value.trim(),farm:$('farm').value.trim(),area:$('area').value.trim()};
  if(!player.nickname||!player.phone||!player.farm||!player.area||!$('consent').checked){alert('กรุณากรอกข้อมูลทุกช่องและยืนยันความยินยอมก่อนเริ่ม');return}
  if(!/^[0-9+() -]{8,20}$/.test(player.phone)){alert('กรุณาตรวจสอบรูปแบบเบอร์โทรศัพท์');return}
+ try {
+  const checkResponse = await fetch(apiUrl, {
+    method: 'POST',
+    headers: {'Content-Type': 'text/plain;charset=utf-8'},
+    body: JSON.stringify({
+      action: 'check',
+      phone: player.phone
+    })
+  });
+
+  const checkResult = await checkResponse.json();
+
+  if (!checkResult.success) {
+    alert(checkResult.message || 'เบอร์โทรนี้ไม่สามารถเข้าเล่นเกมได้');
+    return;
+  }
+
+} catch (error) {
+  alert('ตรวจสอบสิทธิ์ไม่สำเร็จ กรุณาลองใหม่');
+  return;
+}
  $('register').classList.add('hidden');$('game').classList.remove('hidden');
  score=0;miss=0;correctCount=0;time=30;remaining=0;active=true;$('score').textContent=score;$('miss').textContent=miss;$('time').textContent=time;$('notice').textContent='เริ่มแล้ว! แตะเฉพาะผลิตภัณฑ์ DKSH';
  $('arena').innerHTML='';
