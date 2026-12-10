@@ -51,7 +51,7 @@ footer{text-align:center;color:#718174;font-size:12px;padding:20px}
 
 <section class="panel hidden result" id="result">
 <span class="pill">MISSION COMPLETE</span><h2>ยอดเยี่ยม!</h2><div class="big" id="finalScore">0</div><b>คะแนนของคุณ</b>
-<p id="rank" class="muted"></p><p class="muted" id="summary"></p>
+<p id="rank" class="muted"></p><p class="muted" id="summary"></p><div id="rewardBox" class="panel" style="margin-top:14px;background:#edf6ec"><b id="rewardTitle">กำลังตรวจสอบสิทธิ์รับรางวัล…</b><p id="rewardDetail" class="muted"></p></div>
 <button class="btn" onclick="location.reload()">กลับหน้าลงทะเบียน</button>
 </section>
 <footer>DKSH FARM HERO • Product Tap Challenge • Demo build</footer>
@@ -144,14 +144,35 @@ async function finish(){
  $('finalScore').textContent=score;
  $('rank').textContent=score>=250?'🏆 FARM HERO LEGEND':score>=150?'🥇 FARM HERO PRO':score>=80?'🥈 FARM HERO RISING':'🌱 FARM HERO ROOKIE';
  $('summary').textContent=`ผู้เล่น: ${player.nickname} • ฟาร์ม: ${player.farm} • เขต: ${player.area} • กดถูก ${correctCount} ครั้ง • กดไอเทมหลอก ${miss} ครั้ง`;
- const saveStatus=document.createElement('p');saveStatus.id='saveStatus';saveStatus.className='muted';saveStatus.textContent='กำลังส่งคะแนนเข้า Google Sheets…';$('result').appendChild(saveStatus);
+ $('rewardTitle').textContent='กำลังตรวจสอบสิทธิ์รับรางวัล…';
+ $('rewardDetail').textContent='กรุณารอสักครู่';
+ let saveStatus=document.getElementById('saveStatus');
+ if(!saveStatus){saveStatus=document.createElement('p');saveStatus.id='saveStatus';saveStatus.className='muted';$('result').appendChild(saveStatus);}
+ saveStatus.textContent='กำลังบันทึกคะแนนและจัดสรรรางวัล…';
  try{
    const response=await fetch(apiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({nickname:player.nickname,phone:player.phone,farm:player.farm,area:player.area,score:score,correct:correctCount,wrong:miss})});
    const result=await response.json();
-   if(result.success){saveStatus.textContent='บันทึกคะแนนลง Google Sheets สำเร็จ ✓';saveStatus.style.color='#16803d';}
-   else{saveStatus.textContent='ยังบันทึกคะแนนไม่ได้: '+(result.message||'กรุณาติดต่อเจ้าหน้าที่');saveStatus.style.color='#b42318';}
+   if(result.success){
+     saveStatus.textContent='บันทึกคะแนนและจัดการสต็อกรางวัลสำเร็จ ✓';
+     saveStatus.style.color='#16803d';
+     if(result.reward){
+       $('rewardTitle').textContent='🎁 คุณได้รับ: '+result.reward.name;
+       $('rewardDetail').textContent=result.reward.note || 'กรุณาแสดงหน้านี้แก่เจ้าหน้าที่เพื่อรับรางวัล';
+     }else{
+       $('rewardTitle').textContent='ยังไม่ได้รับสิทธิ์รางวัล';
+       $('rewardDetail').textContent=result.rewardMessage || 'คะแนนไม่ถึงเกณฑ์รับรางวัล';
+     }
+   }else{
+     saveStatus.textContent='ยังบันทึกคะแนนไม่ได้: '+(result.message||'กรุณาติดต่อเจ้าหน้าที่');
+     saveStatus.style.color='#b42318';
+     $('rewardTitle').textContent='ยังไม่สามารถยืนยันรางวัลได้';
+     $('rewardDetail').textContent='โปรดติดต่อเจ้าหน้าที่ก่อนรับของรางวัล';
+   }
  }catch(error){
-   saveStatus.textContent='ส่งคะแนนไม่สำเร็จ (อาจเกิดจากการอนุญาตการเชื่อมต่อ): '+error.message+' — กรุณาแจ้งเจ้าหน้าที่ตรวจสอบ';saveStatus.style.color='#b42318';
+   saveStatus.textContent='ส่งคะแนนไม่สำเร็จ: '+error.message+' — กรุณาแจ้งเจ้าหน้าที่ตรวจสอบ';
+   saveStatus.style.color='#b42318';
+   $('rewardTitle').textContent='ยังไม่สามารถยืนยันรางวัลได้';
+   $('rewardDetail').textContent='โปรดติดต่อเจ้าหน้าที่ก่อนรับของรางวัล';
  }
 }
 $('startBtn').addEventListener('click',startGame);
